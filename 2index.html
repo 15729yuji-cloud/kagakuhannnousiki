@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>化学反応式の係数合わせシミュレーター（全25問）</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-light: #eff6ff;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --border: #cbd5e1;
+            --success: #16a34a;
+            --warning: #d97706;
+            --danger: #dc2626;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            padding: 20px;
+            max-width: 960px;
+            margin: 0 auto;
+            color: #1e293b;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        header h1 {
+            font-size: 1.5rem;
+            color: var(--primary);
+            margin-bottom: 6px;
+        }
+
+        /* 学習者ステータスバー */
+        .user-bar {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 15px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            font-size: 0.95rem;
+        }
+
+        .user-input-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .user-input-group input {
+            padding: 5px 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.95rem;
+            width: 150px;
+        }
+
+        .progress-badge {
+            background: #dcfce7;
+            color: var(--success);
+            font-weight: bold;
+            padding: 5px 12px;
+            border-radius: 20px;
+            border: 1px solid #86efac;
+        }
+
+        /* 復習モードバナー */
+        .review-banner {
+            display: none;
+            background: #fef3c7;
+            border: 1px solid #f59e0b;
+            color: #92400e;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            font-weight: bold;
+        }
+
+        /* ナビゲーションバー */
+        .nav-bar {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 15px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        select {
+            padding: 7px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            font-weight: bold;
+            font-size: 0.95rem;
+            max-width: 100%;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.9rem;
+            transition: opacity 0.2s;
+        }
+
+        .btn:hover { opacity: 0.85; }
+        .btn-hint { background: var(--warning); }
+        .btn-ans { background: #64748b; }
+        .btn-success { background: var(--success); }
+        .btn-danger { background: var(--danger); }
+        .btn-sm { font-size: 0.82rem; padding: 6px 10px; }
+
+        /* 問題文エリア */
+        .problem-statement-box {
+            background: #ffffff;
+            border-left: 5px solid var(--primary);
+            border-top: 1px solid var(--border);
+            border-right: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+
+        .problem-label {
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: var(--primary);
+            margin-bottom: 6px;
+        }
+
+        .problem-text {
+            font-size: 1.15rem;
+            font-weight: bold;
+            color: #0f172a;
+            line-height: 1.6;
+        }
+
+        /* 反応式表示エリア */
+        .equation-box {
+            background: white;
+            border: 2px solid var(--primary);
+            border-radius: 10px;
+            padding: 25px 15px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            font-size: 1.35rem;
+            font-weight: bold;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+
+        .term {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--primary-light);
+            padding: 8px 12px;
+            border-radius: 8px;
+        }
+
+        .coeff-input {
+            width: 52px;
+            height: 38px;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: 2px solid var(--primary);
+            border-radius: 6px;
+            color: var(--primary);
+        }
+
+        .arrow {
+            font-size: 1.8rem;
+            color: #475569;
+            margin: 0 6px;
+        }
+
+        /* 原子数バランス確認エリア */
+        .balance-panel {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 18px;
+            margin-bottom: 20px;
+        }
+
+        .balance-title {
+            font-weight: bold;
+            color: #334155;
+            margin-bottom: 12px;
+            font-size: 1rem;
+        }
+
+        .atom-row {
+            display: grid;
+            grid-template-columns: 90px 1fr 50px 1fr;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        @media (max-width: 600px) {
+            .atom-row {
+                grid-template-columns: 1fr;
+                text-align: center;
+                gap: 6px;
+            }
+            .atom-side { justify-content: center; }
+        }
+
+        .atom-name {
+            font-weight: bold;
+            font-size: 1rem;
+            text-align: center;
+            background: #e2e8f0;
+            padding: 4px 8px;
+            border-radius: 6px;
+        }
+
+        .atom-side {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .atom-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .status-badge {
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .result-banner {
+            text-align: center;
+            padding: 15px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 1.05rem;
+            margin-top: 15px;
+        }
+
+        .result-banner.ok {
+            background: #dcfce7;
+            color: var(--success);
+            border: 1px solid #86efac;
+        }
+
+        .result-banner.info {
+            background: #eff6ff;
+            color: var(--primary);
+            border: 1px solid #bfdbfe;
+        }
+
+        .result-banner.ng {
+            background: #fef2f2;
+            color: var(--danger);
+            border: 1px solid #fecaca;
+        }
+
+        /* モーダル共通 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.65);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 15px;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            max-width: 720px;
+            width: 100%;
+            padding: 24px;
+            max-height: 88vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #f1f5f9;
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+        }
+
+        .modal-header h2 {
+            font-size: 1.25rem;
+            color: var(--primary);
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.6rem;
+            cursor: pointer;
+            color: #64748b;
+            line-height: 1;
+        }
+
+        .hint-section {
+            background: #fffbeb;
+            border-left: 4px solid var(--warning);
+            padding: 12px 15px;
+            border-radius: 4px;
+            margin-bottom: 18px;
+            line-height: 1.6;
+        }
+
+        .method-section h3 {
+            font-size: 1.05rem;
+            margin: 14px 0 6px;
+            color: #334155;
+        }
+
+        .method-section p, .method-section li {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: #475569;
+        }
+
+        .method-section ul {
+            padding-left: 20px;
+            margin-bottom: 10px;
+        }
+
+        /* 結果一覧画面用スタイル */
+        .summary-score-box {
+            background: var(--primary-light);
+            border: 2px solid var(--primary);
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
+            margin-bottom: 18px;
+        }
+
+        .summary-score-num {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--primary);
+            margin: 4px 0;
+        }
+
+        .summary-actions {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 8px;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            font-size: 0.92rem;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .result-item:hover {
+            background: #f1f5f9;
+        }
+
+        .result-item.cleared {
+            background: #f0fdf4;
+            border-color: #86efac;
+        }
+
+        .result-item.uncleared {
+            background: #fef2f2;
+            border-color: #fecaca;
+        }
+
+        sub, sup { font-size: 0.72em; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>⚖️ 化学反応式の係数合わせシミュレーター</h1>
+    <p>問題文を読んで、反応前（左辺）と反応後（右辺）の原子や電荷の数が揃うように係数を組み立てよう！</p>
+</header>
+
+<div class="user-bar">
+    <div class="user-input-group">
+        <label for="user-name"><strong>名前：</strong></label>
+        <input type="text" id="user-name" placeholder="例：山田 太郎" onchange="saveUserData()">
+    </div>
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span class="progress-badge" id="progress-text">クリア数: 0 / 25 問</span>
+        <button class="btn btn-sm" onclick="openSummaryModal()">📊 結果一覧</button>
+        <button class="btn btn-success btn-sm" onclick="copyReport()">📋 記録コピー</button>
+        <button class="btn btn-danger btn-sm" onclick="resetAllProgress()">🗑️ 記録リセット</button>
+    </div>
+</div>
+
+<!-- 復習モード通知バー -->
+<div class="review-banner" id="review-banner">
+    <span>🔄 復習モード中：まだクリアしていない問題だけを出題しています（残り <span id="remaining-count">0</span> 問）</span>
+    <button class="btn btn-sm" style="background:#92400e;" onclick="exitReviewMode()">通常モードに戻る</button>
+</div>
+
+<div class="nav-bar">
+    <div>
+        <label for="eq-select"><strong>問題：</strong></label>
+        <select id="eq-select"></select>
+    </div>
+    <div class="btn-group">
+        <button class="btn btn-hint" onclick="openHintModal()">💡 ヒント・解法</button>
+        <button class="btn btn-ans" onclick="showAnswer()">👀 答えを見る</button>
+        <button class="btn" onclick="resetCoeffs()">係数を1に戻す</button>
+        <button class="btn" id="next-btn" onclick="nextEq()">次の問題 ▶</button>
+    </div>
+</div>
+
+<!-- 問題文表示ボックス -->
+<div class="problem-statement-box">
+    <div class="problem-label">📝 問題文（この変化を表す化学反応式を完成させよう）</div>
+    <div class="problem-text" id="problem-statement"></div>
+</div>
+
+<!-- 係数入力・組み立てエリア -->
+<div class="equation-box" id="equation-display"></div>
+
+<!-- 原子数バランス確認エリア -->
+<div class="balance-panel">
+    <div class="balance-title">🔍 原子・電荷の数の比較（反応前 vs 反応後）</div>
+    <div id="atoms-container"></div>
+    <div id="result-banner" class="result-banner ng">まだ左右の数が合っていません</div>
+</div>
+
+<!-- ヒント・解説モーダル -->
+<div class="modal-overlay" id="hint-modal" onclick="closeModalOnBg(event, 'hint-modal')">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>💡 ヒントと係数合わせのコツ</h2>
+            <button class="close-btn" onclick="closeModal('hint-modal')">×</button>
+        </div>
+        
+        <div class="hint-section">
+            <strong>【この問題のヒント】</strong>
+            <p id="specific-hint" style="margin-top:6px;"></p>
+        </div>
+
+        <div class="method-section">
+            <h3>① 基本の考え方（目算法）</h3>
+            <ul>
+                <li><strong>一番複雑な化学式（原子の種類が多いもの）の係数を「1」</strong>と仮定してスタートします。</li>
+                <li>1つの物質にしか含まれていない元素から順番に数を合わせていきます。</li>
+                <li>単体（O<sub>2</sub> や H<sub>2</sub> など）は他の元素に影響を与えないため、<strong>一番最後</strong>に合わせるのがコツです。</li>
+                <li>イオン反応式では、原子の数だけでなく<strong>「電荷（＋と－の合計）」も左右で一致</strong>させます。</li>
+            </ul>
+
+            <h3>② 複雑な式に使える「未定係数法」</h3>
+            <p>どうしても合わないときは、すべての係数を文字（<em>a, b, c, d...</em>）とおいて連立方程式を作ります。</p>
+            <ul>
+                <li>各元素について「（左辺の原子数）＝（右辺の原子数）」の式を立てます。</li>
+                <li>文字のどれか1つ（一番多く登場する文字など）に <strong>「1」</strong> を代入して他の文字の値を求め、最後に分母を払って整数にします。</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- 結果一覧（リザルト）モーダル -->
+<div class="modal-overlay" id="summary-modal" onclick="closeModalOnBg(event, 'summary-modal')">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>📊 学習結果一覧</h2>
+            <button class="close-btn" onclick="closeModal('summary-modal')">×</button>
+        </div>
+
+        <div class="summary-score-box">
+            <div id="summary-user-name" style="font-weight:bold; color:#334155;"></div>
+            <div class="summary-score-num" id="summary-score-text">0 / 25 問 クリア</div>
+            <div id="summary-message" style="font-size:0.95rem; color:#475569;"></div>
+        </div>
+
+        <div class="summary-actions">
+            <button class="btn btn-hint" id="retry-wrong-btn" onclick="startReviewMode()">🔄 できなかった問題だけ復習する</button>
+            <button class="btn btn-success" onclick="copyReport()">📋 学習記録をコピー</button>
+            <button class="btn btn-danger" onclick="resetAllProgress()">🗑️ 記録をリセット</button>
+        </div>
+
+        <p style="font-size:0.85rem; color:#64748b; margin-bottom:10px;">※ 各問題をクリックすると、その問題に直接ジャンプできます。</p>
+        <div class="result-grid" id="result-grid"></div>
+    </div>
+</div>
+
+<script>
+    const equations = [
+        {
+            title: "1. 水の生成",
+            description: "水素と酸素が化合すると、水ができる。",
+            hint: "右辺の H2O を「1」とすると O が1個になり、左辺の O2（2個）と合いません。まずは H2O を「2」にして O の数を揃えてみましょう。",
+            reactants: [
+                { formula: "H<sub>2</sub>", atoms: { H: 2 }, ans: 2 },
+                { formula: "O<sub>2</sub>", atoms: { O: 2 }, ans: 1 }
+            ],
+            products: [
+                { formula: "H<sub>2</sub>O", atoms: { H: 2, O: 1 }, ans: 2 }
+            ]
+        },
+        {
+            title: "2. 銅の酸化",
+            description: "銅を空気中で加熱すると、酸素と化合して黒色の酸化銅(II)ができる。",
+            hint: "左辺の O2 には酸素原子が2個あります。右辺の CuO には酸素原子が1個しかないので、CuO の係数を「2」にしてみましょう。",
+            reactants: [
+                { formula: "Cu", atoms: { Cu: 1 }, ans: 2 },
+                { formula: "O<sub>2</sub>", atoms: { O: 2 }, ans: 1 }
+            ],
+            products: [
+                { formula: "CuO", atoms: { Cu: 1, O: 1 }, ans: 2 }
+            ]
+        },
+        {
+            title: "3. マグネシウムの燃焼",
+            description: "マグネシウムが空気中で激しい光と熱を出して燃焼すると、酸素と化合して白色の酸化マグネシウムができる。",
+            hint: "銅の酸化とまったく同じ仕組みです。左辺の O2（2個）に合わせて、右辺の MgO を「2」にしてから Mg の数を揃えましょう。",
+            reactants: [
+                { formula: "Mg", atoms: { Mg: 1 }, ans: 2 },
+                { formula: "O<sub>2</sub>", atoms: { O: 2 }, ans: 1 }
+            ],
+            products: [
+                { formula: "MgO", atoms: { Mg: 1, O: 1 }, ans: 2 }
+            ]
+        },
+        {
+            title: "4. 硫化鉄の生成",
+            description: "鉄と硫黄の混合物を加熱すると、化合して黒色の硫化鉄(II)ができる。",
+            hint: "原子の数を左右で比べてみてください。すでにすべての原子の数が1個ずつで釣り合っていませんか？",
+            reactants: [
+                { formula: "Fe", atoms: { Fe: 1 }, ans: 1 },
+                { formula: "S", atoms: { S: 1 }, ans: 1 }
+            ],
+            products: [
+                { formula: "FeS", atoms: { Fe: 1, S: 1 }, ans: 1 }
+            ]
+        },
+        {
+            title: "5. 炭素の不完全燃焼",
+            description: "炭素が酸素の不足した状態で燃焼すると、一酸化炭素ができる。",
+            hint: "酸素（O）の数に注目しましょう。左辺の O2（2個）に合わせて、右辺の CO を「2」にすると炭素の数も決まります。",
+            reactants: [
+                { formula: "C", atoms: { C: 1 }, ans: 2 },
+                { formula: "O<sub>2</sub>", atoms: { O: 2 }, ans: 1 }
+            ],
+            products: [
+                { formula: "CO", atoms: { C: 1, O: 1 }, ans: 2 }
+            ]
+        },
+        {
+            title: "6. 酸化銀の熱分解",
+            description: "黒色の酸化銀を加熱して分解すると、白色の銀と酸素に分かれる。",
+            hint: "右辺に O2（酸素2個）ができるため、左辺の Ag2O を「2」にする必要があります。すると銀（Ag）は合計何個になるでしょう？",
+            reactants: [
+                { formula: "Ag<sub>2</sub>O", atoms: { Ag: 2, O: 1 }, ans: 2 }
+            ],
+            products: [
+                { formula: "Ag", atoms: { Ag: 1 }, ans: 4 },
+                { formula: "O<sub>2</sub>", atoms: { O: 2 }, ans: 1 }
+            ]
+        },
+        {
+            title: "7. アンモニアの生成",
+            description: "窒素と水素が反応すると、アンモニアができる。",
+            hint: "左辺に N が2個あるので、まず右辺の NH3 の係数を「2」にして窒素の数を合わせましょう。すると H が合計何個になるか数えてみてください。",
+            reactants: [
+                { formula: "N<sub>2</sub>", atoms: { N: 2 }, ans: 1 },
+                { formula: "H<sub>2</sub>", atoms: { H: 2 }, ans: 3 }
+            ],
+            products: [
+                { formula: "NH<sub>3</sub>", atoms: { N: 1, H: 3 }, ans: 2 }
+            ]
+        },
+        {
+            title: "8. 塩酸と水酸化ナトリウムの中和",
+            description: "塩酸（塩化水素）と水酸化ナトリウム水溶液が中和すると、塩化ナトリウムと水ができる。",
+            hint: "HCl と NaOH が1つずつ反応すると、H2O と NaCl が1つずつできます。左右の原子数をチェックしてみましょう。",
+            reactants: [
+                { formula: "HCl", atoms: { H: 1, Cl: 1 }, ans: 1 },
+                { formula: "NaOH", atoms: { Na: 1, O: 1, H: 1 }, ans: 1 }
+            ],
+            products: [
+                { formula: "NaCl", atoms: { Na: 1, Cl: 1 }, ans: 1 },
+                { formula: "H<sub>2</sub>O", atoms: { H: 2, O: 1 }, ans: 1 }
+            ]
+        },
+        {
+            title: "9. 硫酸と水酸化バリウムの中和",
+            description: "硫酸と水酸化バリウム水溶液が中和すると、硫酸バリウムの白色沈殿と水ができる。",
+            hint: "BaSO4 を「1」とおくと、左辺の H2SO4 と Ba(OH)2 も「1」になります。このとき左辺に H と O が何個ずつあるか数えて H2O の係数を決めましょう。",
+            reactants: [
+                { formula: "H<sub>2</sub>SO<sub>4</sub>", atoms: { H: 2, S: 1, O: 4 }, ans: 1 },
+                { formula: "Ba(OH)<sub>2</sub>", atoms: { Ba: 1, O: 2, H: 2 }, ans: 1 }
+            ],
+            products: [
+                { formula: "BaSO<sub>4</sub>", atoms: { Ba: 1, S: 1, O: 4 }, ans: 1 },
+                { formula: "H<sub>2</sub>O", atoms: { H: 2, O: 1 }, ans: 2 }
+            ]
+        },
+        {
+            title: "10. 塩酸と鉄の反応",
+            description: "うすい塩酸に鉄を入れると、塩化鉄(II)ができて水素が発生する。",
+            hint: "右辺の FeCl2 と H2 に注目しましょう。右辺に Cl が2個、H が2個あるため、左辺の HCl の係数を変えるだけで一気に揃います！",
+            reactants: [
+                { formula: "Fe", atoms: { Fe: 1 }, ans: 1 },
+                { formula: "HCl", atoms: { H: 1, Cl: 1 }, ans: 2 }
+            ],
+            products: [
+                { formula: "FeCl<sub>2</sub>", atoms: { Fe: 1, Cl: 2 }, ans: 1 },
+                { formula: "H<sub>2</sub>", atoms: { H: 2 }, ans: 1 }
+            ]
+        },
+        {
+            title: "11. 亜鉛と希硫酸の反応",
+            description: "うすい硫酸に亜鉛を入れると、硫酸亜鉛ができて水素が発生する。",
+            hint: "ZnSO4 と H2SO4 に含まれる SO4（硫酸イオンのまとまり）が1対1で対応しています。すべての原子の数を数えてみましょう。",
+            reactants: [
+                { formula: "Zn", atoms: { Zn: 1 }, ans: 1 },
+                { formula: "H<sub>2</sub>SO<sub>4</sub>", atoms: { H: 2, S: 1, O: 4 }, ans: 1 }
+            ],
+            products: [
+                { formula: "ZnSO<sub>4</sub>", atoms: { Zn: 1, S: 1, O: 4 }, ans: 1 },
+                { formula: "H<sub>2</sub>", atoms: { H: 2 }, ans: 1 }
+            ]
+        },
+        {
+            title: "12. 塩化銅(II)水溶液と鉄（イオン反応式）",
+            description: "塩化銅(II)水溶液中の銅イオン（Cu2+）に鉄を加えると、鉄が溶けて鉄(II)イオン（Fe2+）になり、銅が析出する。",
+            hint: "イオン反応式では「原子の数」だけでなく「電気のプラス・マイナスの合計（電荷）」も左右で同じになる必要があります。1:1で釣り合っているか確認しましょう。",
+            reactants: [
+                { formula: "Cu<sup>2+</sup>", atoms: { Cu: 1, "電荷(+)": 2 }, ans: 1 },
+                { formula: "Fe", atoms: { Fe: 1 }, ans: 1 }
+            ],
+            products: [
+                { formula: "Cu", atoms: { Cu: 1 }, ans: 1 },
+                { formula: "Fe<sup>2+</sup>", atoms: { Fe: 1, "電荷(+)": 2 }, ans: 1 }
+            ]
+        },
+        {
+            title: "13. 硝酸銀水溶液と銅（イオン反応式）",
+            description: "硝酸銀水溶液中の銀イオン（Ag+）に銅を加えると、銅が溶けて銅(II)イオン（Cu2+）になり、銀が析出する。",
+            hint: "重要問題！原子の数だけ見ると全部1で合っていますが、電荷（＋の数）が左辺は＋1、右辺は＋2で合っていません。Ag+ と Ag を「2」にして電荷を揃えましょう！",
+            reactants: [
+                { formula: "Cu", atoms: { Cu: 1 }, ans: 1 },
+                { formula: "Ag<sup>+</sup>", atoms: { Ag: 1, "電荷(+)": 1 }, ans: 2 }
+            ],
+            products: [
+                { formula: "Cu<sup>2+</sup>", atoms: { Cu: 1, "電荷(+)": 2 }, ans: 1 },
+                { formula: "Ag", atoms: { Ag: 1 }, ans: 2 }
+            ]
+        },
+        {
+            title: "14. 塩化カルシウムと炭酸ナトリウムの反応",
+            description: "塩化カルシウム水溶液と炭酸ナトリウム水溶液を混ぜると、炭酸カルシウムの白色沈殿と塩化ナトリウムができる。",
+            hint: "一番複雑な CaCO3 や Na2CO3 を「1」とおいてみましょう。左辺に Na が2個、Cl が2個あるので、右辺の NaCl の係数を調整するとピタリと合います。",
+            reactants: [
+                { formula: "CaCl<sub>2</sub>", atoms: { Ca: 1, Cl: 2 }, ans: 1 },
+                { formula: "Na<sub>2</sub>CO<sub>3</sub>", atoms: { Na: 2, C: 1, O: 3 }, ans: 1 }
+            ],
+            products: [
+                { formula: "CaCO<sub>3</sub>", atoms: { Ca: 1, C: 1, O: 3 }, ans: 1 },
+                { formula: "NaCl", atoms: { Na: 1, Cl: 1 }, ans: 2 }
+            ]
+        },
+        {
+            title: "15. 石灰石（炭酸カルシウム）と塩酸の反応",
+            description: "石灰石（炭酸カルシウム）にうすい塩酸を加えると、塩化カルシウムと水ができ、二酸化炭素が発生する。",
+            hint: "CaCO3 を「1」とおくと、右辺の CaCl2 も「1」になります。右辺に Cl が2個、H2O に H が2個あるので、左辺の HCl の係数を決めましょう。",
+            reactants: [
+                { formula: "CaCO<sub>3</sub>", atoms: { Ca: 1, C: 1, O: 3 }, ans: 1 },
+                { formula: "HCl", atoms: { H: 1, Cl: 1 }, ans: 2 }
+            ],
+            products: [
+                { formula: "CaCl<sub>2</sub>", atoms: { Ca: 1, Cl: 2 }, ans: 1 },
+                { formula: "H<sub>2</sub>O", atoms: { H: 2, O: 1 }, ans: 1 },
+                { formula: "CO<sub>2</sub>", atoms: { C: 1, O: 2 }, ans: 1 }
+            ]
+        },
+        {
+            title: "16. 酸化銅(II)の還元",
+            description: "酸化銅(II)と炭素の粉末を混ぜて加熱すると、銅と二酸化炭素ができる。",
+            hint: "酸素（O）の数に注目してください。右辺の CO2 に O が2個あるので、左辺の CuO を「2」にしてみましょう。",
+            reactants: [
+                { formula: "CuO", atoms: { Cu: 1, O: 1 }, ans: 2 },
+                { formula: "C", atoms: { C: 1 }, ans: 1 }
+            ],
+            products: [
+                { formula: "Cu", atoms: { Cu: 1 }, ans: 2 },
+                { formula: "CO<sub>2</sub>", atoms: { C: 1, O: 2 }, ans: 1 }
+            ]
+        },
+        {
+            title: "17. 過酸化水素の分解",
+            description: "過酸化水素水（オキシドール）に二酸化マンガンを加えると、水と酸素に分解する。",
+            hint: "右辺の H2O（Oが1個）と O2（Oが2個）を足すと O が奇数（3個）になります。H2O の係数を「2」にして O の数を偶数に揃えるのがポイントです。",
+            reactants: [
+                { formula: "H<sub>2</sub>O<sub>2</sub>", atoms: { H: 2, O: 2 }, ans: 2 }
+            ],
+            products: [
+                { formula: "H<sub>2</sub>O", atoms: { H: 2, O: 1 }, ans: 2 },
+                { formula: "O<sub>2</sub>", atoms: { O: 2 }, ans: 1 }
+            ]
+        },
+        {
+            title: "18. 鉄の燃焼",
+            description: "スチールウール（鉄）が酸素と激しく反応して燃焼すると、黒色の四酸化三鉄ができる。",
+            hint: "一番複雑な Fe3O4 を「1」とします。すると左辺に必要な Fe の数と、O2 の数がすぐに見えてきます。",
+            reactants: [
+                { formula: "Fe", atoms: { Fe: 1 }, ans: 3 },
+                { formula: "O<sub>2</sub>", atoms: { O: 2 }, ans: 2 }
+            ],
+            products: [
+                { formula: "Fe<sub>3</sub>O<sub>4</sub>", atoms: { Fe: 3, O: 4 }, ans: 1 }
+            ]
+        },
+        {
+            title: "19. メタンの完全燃焼",
+            description: "都市ガスの主成分であるメタン（CH4）が酸素と反応して完全燃焼すると、二酸化炭素と水ができる。",
+            hint: "CH4 を「1」とおき、C と H の数を先に右辺（CO2 と H2O）で合わせます。最後に右辺の O の合計数を数えて左辺の O2 を調整しましょう。",
+            reactants: [
+                { formula: "CH<sub>4</sub>", atoms: { C: 1, H: 4 }, ans: 1 },
+                { formula: "O<sub>2</sub>", atoms: { O: 2 }, ans: 2 }
+            ],
+            products: [
+                { formula: "CO<sub>2</sub>", atoms: { C: 1, O: 2 }, ans: 1 },
+                { formula: "H<sub>2</sub>O", atoms: { H: 2, O: 1 }, ans: 2 }
+            ]
+        },
+        {
+            title: "20. 炭酸水素ナトリウムの熱分解",
+            description: "炭酸水素ナトリウムが熱で分解されると、炭酸ナトリウムと二酸化炭素、水に分解する。",
+            hint: "右辺の Na2CO3 を「1」とすると、左辺の NaHCO3 は「2」になります。すると左辺の H, C, O がそれぞれ何個になるか確認してみましょう。",
+            reactants: [
+                { formula: "NaHCO<sub>3</sub>", atoms: { Na: 1, H: 1, C: 1, O: 3 }, ans: 2 }
+            ],
+            products: [
+                { formula: "Na<sub>2</sub>CO<sub>3</sub>", atoms: { Na: 2, C: 1, O: 3 }, ans: 1 },
+                { formula: "H<sub>2</sub>O", atoms: { H: 2, O: 1 }, ans: 1 },
+                { formula: "CO<sub>2</sub>", atoms: { C: 1, O: 2 }, ans: 1 }
+            ]
+        },
+        {
+            title: "21. アルミニウムと塩酸の反応",
+            description: "アルミニウムにうすい塩酸を加えると、塩化アルミニウムができて水素が発生する。",
+            hint: "AlCl3 を「1」とおくと Cl が3個、Al が1個になりますが、HCl（Hが1個）と H2（Hが2個）の最小公倍数を合わせるため、全体を2倍して AlCl3 を「2」から考えてみましょう！",
+            reactants: [
+                { formula: "Al", atoms: { Al: 1 }, ans: 2 },
+                { formula: "HCl", atoms: { H: 1, Cl: 1 }, ans: 6 }
+            ],
+            products: [
+                { formula: "AlCl<sub>3</sub>", atoms: { Al: 1, Cl: 3 }, ans: 2 },
+                { formula: "H<sub>2</sub>", atoms: { H: 2 }, ans: 3 }
+            ]
+        },
+        {
+            title: "22. 硫化水素と二酸化硫黄の反応",
+            description: "硫化水素と二酸化硫黄が反応すると、単体の硫黄と水ができる。",
+            hint: "O（酸素）は左辺の SO2 と右辺の H2O にしかありません。SO2 を「1」とおくと H2O が「2」になり、そこから H2S と S の数が決まります。",
+            reactants: [
+                { formula: "H<sub>2</sub>S", atoms: { H: 2, S: 1 }, ans: 2 },
+                { formula: "SO<sub>2</sub>", atoms: { S: 1, O: 2 }, ans: 1 }
+            ],
+            products: [
+                { formula: "S", atoms: { S: 1 }, ans: 3 },
+                { formula: "H<sub>2</sub>O", atoms: { H: 2, O: 1 }, ans: 2 }
+            ]
+        },
+        {
+            title: "23. 酸化鉄(III)の還元（製鉄）",
+            description: "鉄鉱石の主成分である酸化鉄(III)を一酸化炭素で還元すると、鉄と二酸化炭素ができる。",
+            hint: "Fe2O3 を「1」とおくと Fe は「2」になります。CO が O を1個ずつ奪って CO2 になるため、Fe2O3 の O（3個）をすべて奪うには CO が何個必要でしょう？",
+            reactants: [
+                { formula: "Fe<sub>2</sub>O<sub>3</sub>", atoms: { Fe: 2, O: 3 }, ans: 1 },
+                { formula: "CO", atoms: { C: 1, O: 1 }, ans: 3 }
+            ],
+            products: [
+                { formula: "Fe", atoms: { Fe: 1 }, ans: 2 },
+                { formula: "CO<sub>2</sub>", atoms: { C: 1, O: 2 }, ans: 3 }
+            ]
+        },
+        {
+            title: "24. プロパンの完全燃焼",
+            description: "LPガスの主成分であるプロパン（C3H8）が酸素と反応して完全燃焼すると、二酸化炭素と水ができる。",
+            hint: "C3H8 を「1」とします。炭素が3個なので CO2 は「3」、水素が8個なので H2O は「4」になります。最後に右辺の O の合計を数えましょう。",
+            reactants: [
+                { formula: "C<sub>3</sub>H<sub>8</sub>", atoms: { C: 3, H: 8 }, ans: 1 },
+                { formula: "O<sub>2</sub>", atoms: { O: 2 }, ans: 5 }
+            ],
+            products: [
+                { formula: "CO<sub>2</sub>", atoms: { C: 1, O: 2 }, ans: 3 },
+                { formula: "H<sub>2</sub>O", atoms: { H: 2, O: 1 }, ans: 4 }
+            ]
+        },
+        {
+            title: "25. エタノールの完全燃焼",
+            description: "アルコールランプの燃料であるエタノール（C2H5OH）が酸素と反応して完全燃焼すると、二酸化炭素と水ができる。",
+            hint: "C2H5OH を「1」とすると、CO2 は「2」、H2O は「3」になります。右辺の O は合計7個になりますが、左辺の C2H5OH にも O が1個含まれている点に注意！",
+            reactants: [
+                { formula: "C<sub>2</sub>H<sub>5</sub>OH", atoms: { C: 2, H: 6, O: 1 }, ans: 1 },
+                { formula: "O<sub>2</sub>", atoms: { O: 2 }, ans: 3 }
+            ],
+            products: [
+                { formula: "CO<sub>2</sub>", atoms: { C: 1, O: 2 }, ans: 2 },
+                { formula: "H<sub>2</sub>O", atoms: { H: 2, O: 1 }, ans: 3 }
+            ]
+        }
+    ];
+
+    const atomColors = {
+        H: "#3b82f6",
+        O: "#ef4444",
+        N: "#10b981",
+        C: "#334155",
+        Cu: "#d97706",
+        Na: "#8b5cf6",
+        Fe: "#b45309",
+        Cl: "#16a34a",
+        Ca: "#0284c7",
+        Mg: "#0d9488",
+        S: "#eab308",
+        Ag: "#64748b",
+        Ba: "#7c3aed",
+        Zn: "#475569",
+        Al: "#94a3b8",
+        "電荷(+)": "#ec4899"
+    };
+
+    let currentIdx = 0;
+    let isAnswerRevealed = false;
+    let isReviewMode = false;
+    let solvedSet = new Set();
+
+    const selectEl = document.getElementById("eq-select");
+    const nameInputEl = document.getElementById("user-name");
+
+    function loadUserData() {
+        const savedName = localStorage.getItem("chem_sim_name_v2");
+        const savedSolved = localStorage.getItem("chem_sim_solved_v2");
+        if (savedName) nameInputEl.value = savedName;
+        if (savedSolved) {
+            solvedSet = new Set(JSON.parse(savedSolved));
+        }
+        updateSelectOptions();
+        updateProgressUI();
+    }
+
+    function saveUserData() {
+        localStorage.setItem("chem_sim_name_v2", nameInputEl.value);
+        localStorage.setItem("chem_sim_solved_v2", JSON.stringify(Array.from(solvedSet)));
+        updateProgressUI();
+    }
+
+    function updateProgressUI() {
+        document.getElementById("progress-text").textContent = `クリア数: ${solvedSet.size} / ${equations.length} 問`;
+        const remaining = equations.length - solvedSet.size;
+        document.getElementById("remaining-count").textContent = remaining;
+    }
+
+    function updateSelectOptions() {
+        const prevVal = selectEl.value || 0;
+        selectEl.innerHTML = "";
+        equations.forEach((eq, idx) => {
+            const opt = document.createElement("option");
+            opt.value = idx;
+            const prefix = solvedSet.has(idx) ? "✅ " : "⬜ ";
+            opt.textContent = prefix + eq.title;
+            selectEl.appendChild(opt);
+        });
+        selectEl.value = prevVal;
+    }
+
+    selectEl.addEventListener("change", (e) => {
+        currentIdx = parseInt(e.target.value);
+        renderEquation();
+    });
+
+    function renderEquation() {
+        isAnswerRevealed = false;
+        selectEl.value = currentIdx;
+        const eq = equations[currentIdx];
+
+        // 問題文の描画
+        document.getElementById("problem-statement").textContent = eq.description;
+
+        // 次へボタンの表記変更（最終問題または復習モードの最後なら「結果を見る」にする）
+        const nextBtn = document.getElementById("next-btn");
+        if (!isReviewMode && currentIdx === equations.length - 1) {
+            nextBtn.textContent = "📊 結果一覧を見る";
+            nextBtn.className = "btn btn-success";
+        } else {
+            nextBtn.textContent = "次の問題 ▶";
+            nextBtn.className = "btn";
+        }
+
+        // 反応式の描画
+        const display = document.getElementById("equation-display");
+        display.innerHTML = "";
+
+        eq.reactants.forEach((item, idx) => {
+            if (idx > 0) display.insertAdjacentHTML("beforeend", "<span>＋</span>");
+            display.insertAdjacentHTML("beforeend", `
+                <div class="term">
+                    <input type="number" min="1" max="15" value="1" class="coeff-input" data-side="reactants" data-idx="${idx}" oninput="onUserInput()">
+                    <span>${item.formula}</span>
+                </div>
+            `);
+        });
+
+        display.insertAdjacentHTML("beforeend", '<span class="arrow">→</span>');
+
+        eq.products.forEach((item, idx) => {
+            if (idx > 0) display.insertAdjacentHTML("beforeend", "<span>＋</span>");
+            display.insertAdjacentHTML("beforeend", `
+                <div class="term">
+                    <input type="number" min="1" max="15" value="1" class="coeff-input" data-side="products" data-idx="${idx}" oninput="onUserInput()">
+                    <span>${item.formula}</span>
+                </div>
+            `);
+        });
+
+        updateBalance();
+    }
+
+    function onUserInput() {
+        isAnswerRevealed = false;
+        updateBalance();
+    }
+
+    function updateBalance() {
+        const eq = equations[currentIdx];
+        const leftCounts = {};
+        const rightCounts = {};
+        const allElements = new Set();
+
+        document.querySelectorAll(".coeff-input").forEach(input => {
+            const val = Math.max(1, parseInt(input.value) || 1);
+            const side = input.dataset.side;
+            const idx = parseInt(input.dataset.idx);
+            const atoms = eq[side][idx].atoms;
+
+            for (const [el, count] of Object.entries(atoms)) {
+                allElements.add(el);
+                if (side === "reactants") {
+                    leftCounts[el] = (leftCounts[el] || 0) + count * val;
+                } else {
+                    rightCounts[el] = (rightCounts[el] || 0) + count * val;
+                }
+            }
+        });
+
+        const container = document.getElementById("atoms-container");
+        container.innerHTML = "";
+        let isAllBalanced = true;
+
+        allElements.forEach(el => {
+            const l = leftCounts[el] || 0;
+            const r = rightCounts[el] || 0;
+            const matched = (l === r);
+            if (!matched) isAllBalanced = false;
+
+            const color = atomColors[el] || "#64748b";
+            const leftDots = Array(l).fill(`<span class="atom-dot" style="background:${color}"></span>`).join("");
+            const rightDots = Array(r).fill(`<span class="atom-dot" style="background:${color}"></span>`).join("");
+
+            container.insertAdjacentHTML("beforeend", `
+                <div class="atom-row">
+                    <div class="atom-name">${el}</div>
+                    <div class="atom-side">${leftDots} <strong>(${l}個)</strong></div>
+                    <div class="status-badge" style="color:${matched ? 'var(--success)' : 'var(--danger)'}">
+                        ${matched ? '＝' : '≠'}
+                    </div>
+                    <div class="atom-side">${rightDots} <strong>(${r}個)</strong></div>
+                </div>
+            `);
+        });
+
+        const inputs = Array.from(document.querySelectorAll(".coeff-input")).map(i => parseInt(i.value) || 1);
+        const isMinimal = eq.reactants.every((r, i) => inputs[i] === r.ans) &&
+                          eq.products.every((p, i) => inputs[eq.reactants.length + i] === p.ans);
+
+        const banner = document.getElementById("result-banner");
+        if (isAllBalanced && isMinimal) {
+            if (isAnswerRevealed) {
+                banner.className = "result-banner info";
+                banner.textContent = "👀 正解の係数を表示しています（リセットして自力で解くとクリア記録がつきます）";
+            } else {
+                banner.className = "result-banner ok";
+                banner.textContent = "🎉 大正解！左右の原子・電荷の数がすべて一致しました！";
+                if (!solvedSet.has(currentIdx)) {
+                    solvedSet.add(currentIdx);
+                    saveUserData();
+                    updateSelectOptions();
+                }
+            }
+        } else if (isAllBalanced && !isMinimal) {
+            banner.className = "result-banner ng";
+            banner.textContent = "⚠️ 数は合っていますが、係数を最も簡単な整数比に約分できます！";
+        } else {
+            banner.className = "result-banner ng";
+            banner.textContent = "まだ左右の数が合っていません（係数を調整してください）";
+        }
+    }
+
+    function showAnswer() {
+        const eq = equations[currentIdx];
+        isAnswerRevealed = true;
+        document.querySelectorAll(".coeff-input").forEach(input => {
+            const side = input.dataset.side;
+            const idx = parseInt(input.dataset.idx);
+            input.value = eq[side][idx].ans;
+        });
+        updateBalance();
+    }
+
+    function resetCoeffs() {
+        isAnswerRevealed = false;
+        document.querySelectorAll(".coeff-input").forEach(i => i.value = 1);
+        updateBalance();
+    }
+
+    function nextEq() {
+        if (isReviewMode) {
+            // 未クリアの問題リストを取得
+            const unsolved = [];
+            for (let i = 0; i < equations.length; i++) {
+                if (!solvedSet.has(i)) unsolved.push(i);
+            }
+
+            if (unsolved.length === 0) {
+                exitReviewMode();
+                openSummaryModal();
+                return;
+            }
+
+            // 現在の問題より後ろにある未クリア問題を探す
+            const nextUnsolved = unsolved.find(idx => idx > currentIdx);
+            if (nextUnsolved !== undefined) {
+                currentIdx = nextUnsolved;
+                renderEquation();
+            } else {
+                // 一周したら結果画面を表示
+                openSummaryModal();
+            }
+        } else {
+            if (currentIdx === equations.length - 1) {
+                // 最終問題（25問目）が終わったら結果一覧画面を表示
+                openSummaryModal();
+            } else {
+                currentIdx++;
+                renderEquation();
+            }
+        }
+    }
+
+    // 結果一覧モーダルを開く
+    function openSummaryModal() {
+        const name = nameInputEl.value.trim() || "学習者";
+        const total = equations.length;
+        const clearedCount = solvedSet.size;
+        const percent = Math.round((clearedCount / total) * 100);
+
+        document.getElementById("summary-user-name").textContent = `${name} さんの学習結果`;
+        document.getElementById("summary-score-text").textContent = `${clearedCount} / ${total} 問 クリア（達成率 ${percent}%）`;
+
+        const msgEl = document.getElementById("summary-message");
+        const retryBtn = document.getElementById("retry-wrong-btn");
+
+        if (clearedCount === total) {
+            msgEl.textContent = "🏆 全問制覇おめでとうございます！完璧にマスターしました！";
+            retryBtn.style.display = "none";
+        } else {
+            msgEl.textContent = `あと ${total - clearedCount} 問で全問クリアです！赤い問題をクリックするか、下のボタンから復習しましょう。`;
+            retryBtn.style.display = "inline-block";
+        }
+
+        const grid = document.getElementById("result-grid");
+        grid.innerHTML = "";
+        equations.forEach((eq, idx) => {
+            const isCleared = solvedSet.has(idx);
+            const item = document.createElement("div");
+            item.className = `result-item ${isCleared ? "cleared" : "uncleared"}`;
+            item.innerHTML = `
+                <span>${eq.title}</span>
+                <strong>${isCleared ? "✅ クリア" : "❌ 未クリア"}</strong>
+            `;
+            item.onclick = () => {
+                currentIdx = idx;
+                closeModal("summary-modal");
+                renderEquation();
+            };
+            grid.appendChild(item);
+        });
+
+        document.getElementById("summary-modal").style.display = "flex";
+    }
+
+    // 復習モード開始（できなかった問題だけ巡回）
+    function startReviewMode() {
+        const unsolved = [];
+        for (let i = 0; i < equations.length; i++) {
+            if (!solvedSet.has(i)) unsolved.push(i);
+        }
+
+        if (unsolved.length === 0) {
+            alert("未クリアの問題はありません！");
+            return;
+        }
+
+        isReviewMode = true;
+        document.getElementById("review-banner").style.display = "flex";
+        closeModal("summary-modal");
+        currentIdx = unsolved[0];
+        renderEquation();
+    }
+
+    // 復習モード終了
+    function exitReviewMode() {
+        isReviewMode = false;
+        document.getElementById("review-banner").style.display = "none";
+        renderEquation();
+    }
+
+    // クリア記録のリセット
+    function resetAllProgress() {
+        if (confirm("これまでのクリア記録（全25問のチェック）をすべてリセットして0問に戻しますか？\n※入力した名前は残ります。")) {
+            solvedSet.clear();
+            isReviewMode = false;
+            document.getElementById("review-banner").style.display = "none";
+            saveUserData();
+            updateSelectOptions();
+            closeModal("summary-modal");
+            currentIdx = 0;
+            renderEquation();
+        }
+    }
+
+    // モーダル制御
+    function openHintModal() {
+        document.getElementById("specific-hint").textContent = equations[currentIdx].hint;
+        document.getElementById("hint-modal").style.display = "flex";
+    }
+
+    function closeModal(modalId) {
+        document.getElementById(modalId).style.display = "none";
+    }
+
+    function closeModalOnBg(e, modalId) {
+        if (e.target.id === modalId) closeModal(modalId);
+    }
+
+    // 学習記録コピー
+    function copyReport() {
+        const name = nameInputEl.value.trim() || "名前未入力";
+        const solvedList = Array.from(solvedSet).sort((a, b) => a - b).map(i => i + 1).join(", ");
+        const text = `【化学反応式シミュレーター 学習記録】\n氏名：${name}\nクリア数：${solvedSet.size} / ${equations.length} 問\nクリアした問題番号：${solvedList || "なし"}`;
+        
+        navigator.clipboard.writeText(text).then(() => {
+            alert("学習記録をクリップボードにコピーしました！\nClassroomやForms、チャットなどに貼り付けて提出してください。\n\n" + text);
+        }).catch(() => {
+            prompt("以下のテキストをコピーして提出してください：", text);
+        });
+    }
+
+    loadUserData();
+    renderEquation();
+</script>
+
+</body>
+</html>
